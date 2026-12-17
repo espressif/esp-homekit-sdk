@@ -22,7 +22,7 @@
  *
  */
 #include <string.h>
-#include <esp_wifi.h>
+#include <esp_mac.h>
 #include <hap_platform_memory.h>
 #include <esp_hap_acc.h>
 #include <esp_mfi_debug.h>
@@ -390,7 +390,7 @@ void hap_add_accessory(hap_acc_t *ha)
     if (hap_priv.cfg.unique_param >= UNIQUE_NAME) {
         char name[74];
         uint8_t eth_mac[6];
-        esp_wifi_get_mac(WIFI_IF_STA, eth_mac);
+        esp_read_mac(eth_mac, ESP_MAC_WIFI_STA);
         hap_serv_t *hs = hap_acc_get_serv_by_uuid(ha, HAP_SERV_UUID_ACCESSORY_INFORMATION);
         hap_char_t *hc = hap_serv_get_char_by_uuid(hs, HAP_CHAR_UUID_NAME);
         snprintf(name, sizeof(name), "%s-%02X%02X%02X", ((__hap_char_t *)hc)->val.s,
