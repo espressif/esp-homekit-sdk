@@ -137,9 +137,12 @@ static void hap_add_secure_session(hap_secure_session_t *session)
              */
             hap_priv.disconnected_event_sent = false;
 			ESP_MFI_DEBUG(ESP_MFI_DEBUG_INFO, "HomeKit Session active");
-			break;
+			return;
 		}
 	}
+	/* Should not happen, since there is one slot per HTTP server socket */
+	ESP_MFI_DEBUG(ESP_MFI_DEBUG_WARN, "No free HomeKit session slot (%d in use), "
+			"session will not get notifications", HAP_MAX_SESSIONS);
 }
 
 void hap_free_session(void *session)

@@ -556,11 +556,18 @@ hap_serv_t *hap_char_get_parent(hap_char_t *hc)
 
 }
 
-#define set_bit(val, index)	((val) |= (1 << index))
-#define reset_bit(val, index)	((val) &= ~(1 << index))
+/* ev_ctrls and owner_ctrl have one bit per session slot */
+_Static_assert(HAP_MAX_SESSIONS <= 32, "ev_ctrls and owner_ctrl need one bit per HAP session");
+/* hap_get_ctrl_session_index() returns -1 for a session that has no slot */
+#define valid_index(index)	((index) >= 0 && (index) < HAP_MAX_SESSIONS)
+#define set_bit(val, index)	((val) |= (1UL << (index)))
+#define reset_bit(val, index)	((val) &= ~(1UL << (index)))
+#define test_bit(val, index)	(((val) & (1UL << (index))) != 0)
 void hap_char_manage_notification(hap_char_t *hc, int index, bool ev)
 {
 	__hap_char_t *_hc = (__hap_char_t *)hc;
+	if (!valid_index(index))
+		return;
 	if (ev)
 		set_bit(_hc->ev_ctrls, index);
 	else
@@ -570,20 +577,21 @@ void hap_char_manage_notification(hap_char_t *hc, int index, bool ev)
 bool hap_char_is_ctrl_subscribed(hap_char_t *hc, int index)
 {
 	__hap_char_t *_hc = (__hap_char_t *)hc;
-	return (_hc->ev_ctrls & (1 << index)) ? true : false;
+	return valid_index(index) && test_bit(_hc->ev_ctrls, index);
 }
 
 void hap_char_set_owner_ctrl(hap_char_t *hc, int index)
 {
 	__hap_char_t *_hc = (__hap_char_t *)hc;
     _hc->owner_ctrl = 0;
-    set_bit(_hc->owner_ctrl, index);
+    if (valid_index(index))
+        set_bit(_hc->owner_ctrl, index);
 }
 
 bool hap_char_is_ctrl_owner(hap_char_t *hc, int index)
 {
 	__hap_char_t *_hc = (__hap_char_t *)hc;
-	return (_hc->owner_ctrl & (1 << index)) ? true : false;
+	return valid_index(index) && test_bit(_hc->owner_ctrl, index);
 }
 
 void hap_char_set_iid(hap_char_t *hc, int32_t iid)
@@ -598,6 +606,8 @@ void hap_disable_all_char_notif(int index)
     /* Just loop through all characteristic objects and reset the
      * bit indicating event notifications. This is the simplest way
      */
+    if (!valid_index(index))
+        return;
     hap_acc_t *ha;
     hap_serv_t *hs;
     hap_char_t *hc;

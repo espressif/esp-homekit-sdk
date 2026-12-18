@@ -66,12 +66,12 @@ typedef struct  {
     hap_char_t *next_char;
     /* Bitmap to indicate which controllers have enabled notifications
      */
-	uint16_t ev_ctrls;
+	uint32_t ev_ctrls;
 
     /* Bitmap indicating the last controller that modified the value.
      * No notification should be sent to the owner
      */
-    uint16_t owner_ctrl;
+    uint32_t owner_ctrl;
 
     /* Pointer to a valid values range. It will be a 2 byte array, if set from application */
     uint8_t *valid_vals_range;

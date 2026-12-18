@@ -24,6 +24,7 @@
 #ifndef _HAP_DATABASE_H_
 #define _HAP_DATABASE_H_
 
+#include <sdkconfig.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/timers.h>
 #include <hap.h>
@@ -36,7 +37,12 @@
 #define HAP_KEYSTORE_NAMESPACE_HAPMAIN  "hap_main"
 #define HAP_FACTORY_NAMESPACE_HAP_SETUP "hap_setup"
 
+/* One session slot per HTTP server socket, so that every verified session gets one */
+#ifdef CONFIG_HAP_HTTP_MAX_OPEN_SOCKETS
+#define HAP_MAX_SESSIONS	CONFIG_HAP_HTTP_MAX_OPEN_SOCKETS
+#else
 #define HAP_MAX_SESSIONS	8
+#endif
 #define SETUP_ID_LEN        4
 #define SETUP_HASH_LEN      4
 
