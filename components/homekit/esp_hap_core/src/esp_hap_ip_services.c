@@ -634,7 +634,7 @@ static int hap_http_handle_set_char(jparse_ctx_t *jctx, char *outbuf, int buf_si
          */
         session->prepare_time = 0;
     }
-    if (json_obj_get_int64(jctx, "pid", (int64_t *)&pid) == OS_SUCCESS) {
+    if (json_obj_get_uint64(jctx, "pid", &pid) == OS_SUCCESS) {
         /* If the pid value is present, this must be a timed write.
          * However, if there was no preceding prepare, the check below will
          * fail (as ttl will be 0) and appropriate error will be reported subsequently
@@ -1381,7 +1381,7 @@ static int hap_http_put_prepare(httpd_req_t *req)
 	httpd_resp_set_type(req, "application/hap+json");
     uint64_t pid;
     int64_t ttl;
-    if ((json_obj_get_int64(&jctx, "pid", (int64_t *)&pid) != OS_SUCCESS) ||
+    if ((json_obj_get_uint64(&jctx, "pid", &pid) != OS_SUCCESS) ||
         (json_obj_get_int64(&jctx, "ttl", &ttl) != OS_SUCCESS)) {
 		snprintf(buf, sizeof(buf),"{\"status\":-70410}");
     } else {
