@@ -228,7 +228,11 @@ static int hap_add_char_val_json(hap_char_format_t format, char *key,
 		}
 		case HAP_CHAR_FORMAT_UINT8:
 		case HAP_CHAR_FORMAT_UINT16:
-		case HAP_CHAR_FORMAT_UINT32:
+		case HAP_CHAR_FORMAT_UINT32: {
+			/* An int would turn a value above INT32_MAX negative */
+			json_gen_obj_set_int64(jptr, key, val->u);
+			break;
+		}
 		case HAP_CHAR_FORMAT_INT: {
 			json_gen_obj_set_int(jptr, key, val->i);
 			break;
@@ -760,9 +764,18 @@ static int hap_http_handle_set_char(jparse_ctx_t *jctx, char *outbuf, int buf_si
 				break;
 			case HAP_CHAR_FORMAT_UINT8:
 			case HAP_CHAR_FORMAT_UINT16:
-			case HAP_CHAR_FORMAT_UINT32:
-			case HAP_CHAR_FORMAT_INT:
-				json_ret = json_obj_get_int(jctx, "value", &val.i);
+			case HAP_CHAR_FORMAT_UINT32: {
+				/* An int cannot hold a uint32 above INT32_MAX, and json_parser 2.x
+				 * range checks it, so read it as int64 and check the range here.
+				 */
+				int64_t u = 0;
+				json_ret = json_obj_get_int64(jctx, "value", &u);
+				if ((json_ret == HAP_SUCCESS) && ((u < 0) || (u > UINT32_MAX))) {
+					json_ret = HAP_FAIL;
+				}
+				if (json_ret == HAP_SUCCESS) {
+					val.u = (uint32_t)u;
+				}
                 /* For some characteristics, like Target Lock State, which is an enum
                  * (mapped to uint8), it was seen that controlling via Siri sends true/false
                  * as values, instead of 1/0. This additional code is for handling such
@@ -771,6 +784,10 @@ static int hap_http_handle_set_char(jparse_ctx_t *jctx, char *outbuf, int buf_si
                 if ((json_ret != HAP_SUCCESS) && (hc->format == HAP_CHAR_FORMAT_UINT8)) {
                     json_ret = hap_json_obj_get_bool(jctx, "value", &val.b);
                 }
+				break;
+			}
+			case HAP_CHAR_FORMAT_INT:
+				json_ret = json_obj_get_int(jctx, "value", &val.i);
 				break;
 			case HAP_CHAR_FORMAT_FLOAT:
 				json_ret = json_obj_get_float(jctx, "value", &val.f);
